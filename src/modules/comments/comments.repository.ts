@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Comment } from './comments.model';
+import { CreateCommentDto } from './dto/create-comment.dto';
+import { UpdateCommentDto } from './dto/update-comment.dto';
 
 @Injectable()
 export class CommentsRepository {
@@ -9,4 +11,44 @@ export class CommentsRepository {
         @InjectModel(Comment.name)
         private readonly commentModel: Model<Comment>
     ) {}
+
+    public async createComment(dto: CreateCommentDto): Promise<Comment> {
+        return this.commentModel.create(dto);
+    }
+
+    public async findAll(): Promise<Comment[]> {
+        return this.commentModel.find().exec();
+    }
+
+    public async findAllByPostID(postId: number): Promise<Comment[]> {
+        return this.commentModel.find({ postId }).exec();
+    }
+
+    public async findOne(id: string): Promise<Comment> {
+        const comment = await this.commentModel.findById(id).exec();
+
+        if (!comment) {
+            throw new NotFoundException('Comment not found');
+        }
+
+        return comment;
+    }
+
+    public async updateComment(id: string, dto: UpdateCommentDto): Promise<Comment> {
+        const comment = await this.commentModel.findByIdAndUpdate(id, dto, { new: true }).exec();
+
+        if (!comment) {
+            throw new NotFoundException('Comment not found');
+        }
+
+        return comment;
+    }
+
+    public async deleteComment(id: string): Promise<void> {
+        const comment = await this.commentModel.findByIdAndDelete(id).exec();
+
+        if (!comment) {
+            throw new NotFoundException('Comment not found');
+        }
+    }
 }
